@@ -14,13 +14,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
 #[ORM\Table(name: '`order`')]
+#[ORM\HasLifecycleCallbacks]
 class Order
 {
+    use DateTimeTrait;
     const PENDING_STATUS = 'pending';
     const PROCESSED_STATUS = 'processed';
     const DELIVERED_STATUS = 'delivered';
-
-    use DateTimeTrait;
 
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]

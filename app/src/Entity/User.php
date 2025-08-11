@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
 use App\Repository\UserRepository;
 use App\Trait\DateTimeTrait;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -11,13 +13,25 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
+#[ORM\HasLifecycleCallbacks]
+#[ApiResource(
+    operations: [
+        new Get()
+    ],
+    normalizationContext: [
+        'groups' => ['user:read']
+    ],
+    denormalizationContext: [
+        'groups' => ['user:write']
+    ],
+)]
 class User
 {
+    use DateTimeTrait;
+
     public const ROLE_USER = 'ROLE_USER';
     public const ROLE_ADMIN = 'ROLE_ADMIN';
     public const ROLE_CUSTOMER = 'ROLE_CUSTOMER';
-
-    use DateTimeTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
