@@ -9,12 +9,17 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Validator\Constraints as Assert;
 
 
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
 #[ORM\Table(name: '`order`')]
 class Order
 {
+    const PENDING_STATUS = 'pending';
+    const PROCESSED_STATUS = 'processed';
+    const DELIVERED_STATUS = 'delivered';
+
     use DateTimeTrait;
 
     #[ORM\Id]
@@ -35,6 +40,8 @@ class Order
     private Collection $products;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotNull]
+    #[Assert\Choice(choices: [self::PENDING_STATUS, self::PROCESSED_STATUS, self::DELIVERED_STATUS])]
     private ?string $status = null;
 
     public function __construct()
