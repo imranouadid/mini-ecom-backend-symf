@@ -1,0 +1,14 @@
+.idea/
+.DS_Store
+
+
+certbot/*
+certbot/conf/*
+certbot/www/*
+!certbot/.gitkeep
+!certbot/conf/.gitkeep
+!certbot/www/.gitkeep
+
+.env.local
+.env.local.php
+.env.*.local
