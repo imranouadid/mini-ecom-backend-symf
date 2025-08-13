@@ -24,18 +24,14 @@ class Category
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['category:read'])]
+    #[Groups(['category:read', 'order:read', 'product:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotNull]
-    #[Groups(['category:read', 'category:write'])]
+    #[Groups(['category:read', 'order:read', 'category:write', 'product:read'])]
     private ?string $name = null;
 
-    #[ORM\Column(length: 255)]
-    #[Assert\NotNull]
-    #[Groups(['category:read', 'category:write'])]
-    private ?string $code = null;
 
     /**
      * @var Collection<int, Product>
@@ -61,18 +57,6 @@ class Category
     public function setName(string $name): static
     {
         $this->name = $name;
-
-        return $this;
-    }
-
-    public function getCode(): ?string
-    {
-        return $this->code;
-    }
-
-    public function setCode(string $code): static
-    {
-        $this->code = $code;
 
         return $this;
     }

@@ -60,6 +60,9 @@ sh-nginx:  ## Connect to Nginx container
 sh-db:  ## Connect to database container
 	@docker exec -it $(POSTGRES_CONTAINER) bash
 
+create-admin-account:  ## Create new admin account
+	docker exec -it $(PHP_CONTAINER) php bin/console app:create-admin-account
+
 cache-clear: ## Clear cache
 	@make app-exec-cmd OPT="php bin/console cache:clear --env=$(APP_ENV) && php bin/console cache:warmup --env=$(APP_ENV)"
 
