@@ -9,18 +9,16 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
-use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
-
 
 class OrderStatusSubscriber implements EventSubscriberInterface
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly ValidatorInterface     $validator
-    )
-    {
+        private readonly ValidatorInterface $validator,
+    ) {
     }
 
     public static function getSubscribedEvents(): array
@@ -36,7 +34,7 @@ class OrderStatusSubscriber implements EventSubscriberInterface
         $oldOrder = $this->entityManager->getUnitOfWork()->getOriginalEntityData($order);
         $method = $event->getRequest()->getMethod();
 
-        if (!$order instanceof Order || $method !== Request::METHOD_PATCH) {
+        if (!$order instanceof Order || Request::METHOD_PATCH !== $method) {
             return;
         }
 
@@ -45,14 +43,10 @@ class OrderStatusSubscriber implements EventSubscriberInterface
 
         if ($oldStatus !== $newStatus) {
             if (!in_array($newStatus, Order::ALLOWED_TRANSITIONS[$oldStatus] ?? [], true)) {
-                throw new BadRequestHttpException(sprintf(
-                    "Invalid status change from '%s' to '%s'.",
-                    $oldStatus,
-                    $newStatus
-                ));
+                throw new BadRequestHttpException(sprintf("Invalid status change from '%s' to '%s'.", $oldStatus, $newStatus));
             }
 
-            if ($oldStatus === Order::PENDING_STATUS && $newStatus === Order::PROCESSED_STATUS) {
+            if (Order::PENDING_STATUS === $oldStatus && Order::PROCESSED_STATUS === $newStatus) {
                 $constraint = new StockAvailable();
                 $violations = $this->validator->validate($order, $constraint);
 
@@ -68,7 +62,5 @@ class OrderStatusSubscriber implements EventSubscriberInterface
                 }
             }
         }
-
     }
-
 }

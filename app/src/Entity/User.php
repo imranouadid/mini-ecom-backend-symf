@@ -3,7 +3,6 @@
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
-use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Post;
 use App\Controller\UserRegistrationController;
 use App\Repository\UserRepository;
@@ -32,13 +31,13 @@ use Symfony\Component\Validator\Constraints as Assert;
             denormalizationContext: ['groups' => ['user:write']],
             validate: true,
             name: 'user_register'
-        )
+        ),
     ],
     normalizationContext: [
-        'groups' => ['user:read']
+        'groups' => ['user:read'],
     ],
     denormalizationContext: [
-        'groups' => ['user:write']
+        'groups' => ['user:write'],
     ],
 )]
 class User implements UserInterface, PasswordAuthenticatedUserInterface

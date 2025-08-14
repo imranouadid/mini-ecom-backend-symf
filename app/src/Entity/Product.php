@@ -27,13 +27,13 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Post(security: "is_granted('ROLE_ADMIN')"),
         new Put(security: "is_granted('ROLE_ADMIN')"),
         new Patch(inputFormats: ['json' => ['application/json']], security: "is_granted('ROLE_ADMIN')"),
-        new Delete(security: "is_granted('ROLE_ADMIN')")
+        new Delete(security: "is_granted('ROLE_ADMIN')"),
     ],
     normalizationContext: [
-        'groups' => ['product:read']
+        'groups' => ['product:read'],
     ],
     denormalizationContext: [
-        'groups' => ['product:write']
+        'groups' => ['product:write'],
     ],
 )]
 class Product

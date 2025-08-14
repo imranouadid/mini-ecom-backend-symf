@@ -17,10 +17,6 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
-use App\Validator\Constraints as AppAssert;
-
-
-
 
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
 #[ORM\Table(name: '`order`')]
@@ -31,7 +27,7 @@ use App\Validator\Constraints as AppAssert;
         new Patch(
             inputFormats: ['json' => ['application/json']],
             denormalizationContext: [
-                'groups' => ['order:patch']
+                'groups' => ['order:patch'],
             ],
             security: "is_granted('ROLE_ADMIN')",
         ),
@@ -40,10 +36,10 @@ use App\Validator\Constraints as AppAssert;
         new GetCollection(),
     ],
     normalizationContext: [
-        'groups' => ['order:read']
+        'groups' => ['order:read'],
     ],
     denormalizationContext: [
-        'groups' => ['order:write']
+        'groups' => ['order:write'],
     ],
     security: "is_granted('ROLE_USER')"
 )]
@@ -51,17 +47,16 @@ class Order
 {
     use DateTimeTrait;
 
-    const PENDING_STATUS = 'pending';
-    const PROCESSED_STATUS = 'processed';
-    const DELIVERED_STATUS = 'delivered';
+    public const PENDING_STATUS = 'pending';
+    public const PROCESSED_STATUS = 'processed';
+    public const DELIVERED_STATUS = 'delivered';
 
     // Allowed transitions: pending → processed → delivered
-    const ALLOWED_TRANSITIONS = [
+    public const ALLOWED_TRANSITIONS = [
         self::PENDING_STATUS => [self::PROCESSED_STATUS],
         self::PROCESSED_STATUS => [self::DELIVERED_STATUS],
-        self::DELIVERED_STATUS => []
+        self::DELIVERED_STATUS => [],
     ];
-
 
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
@@ -172,5 +167,4 @@ class Order
 
         return $this;
     }
-
 }

@@ -3,9 +3,9 @@
 namespace App\Serializer;
 
 use App\Entity\Product;
-use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
+use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
 class ProductPriceDenormalizer implements DenormalizerInterface, DenormalizerAwareInterface
 {
@@ -13,7 +13,7 @@ class ProductPriceDenormalizer implements DenormalizerInterface, DenormalizerAwa
 
     public function supportsDenormalization($data, $type, $format = null, array $context = []): bool
     {
-        return $type === Product::class
+        return Product::class === $type
             && is_array($data)
             && isset($data['price'])
             && (is_int($data['price']) || is_float($data['price']));

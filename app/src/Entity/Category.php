@@ -13,10 +13,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 #[ApiResource(
     normalizationContext: [
-        'groups' => ['category:read']
+        'groups' => ['category:read'],
     ],
     denormalizationContext: [
-        'groups' => ['category:write']
+        'groups' => ['category:write'],
     ],
 )]
 class Category
@@ -31,7 +31,6 @@ class Category
     #[Assert\NotNull]
     #[Groups(['category:read', 'order:read', 'category:write', 'product:read'])]
     private ?string $name = null;
-
 
     /**
      * @var Collection<int, Product>

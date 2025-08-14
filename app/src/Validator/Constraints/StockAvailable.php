@@ -4,7 +4,6 @@ namespace App\Validator\Constraints;
 
 use Symfony\Component\Validator\Constraint;
 
-
 #[\Attribute]
 class StockAvailable extends Constraint
 {

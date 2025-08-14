@@ -2,31 +2,31 @@
 
 namespace App\Doctrine;
 
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
-use Doctrine\ORM\QueryBuilder;
 use App\Entity\Order;
 use App\Entity\User;
+use Doctrine\ORM\QueryBuilder;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
-class CurrentUserExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface {
-
+class CurrentUserExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
+{
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
-        private readonly AuthorizationCheckerInterface $authorizationChecker
-    ){}
+        private readonly AuthorizationCheckerInterface $authorizationChecker,
+    ) {
+    }
 
     public function applyToCollection(
         QueryBuilder $queryBuilder,
         QueryNameGeneratorInterface $queryNameGenerator,
         string $resourceClass,
         ?Operation $operation = null,
-        array $context = []
-    ): void
-    {
+        array $context = [],
+    ): void {
         $this->addWhereCurrentUser($queryBuilder, $resourceClass);
     }
 
@@ -36,9 +36,8 @@ class CurrentUserExtension implements QueryCollectionExtensionInterface, QueryIt
         string $resourceClass,
         array $identifiers,
         ?Operation $operation = null,
-        array $context = []
-    ): void
-    {
+        array $context = [],
+    ): void {
         $this->addWhereCurrentUser($queryBuilder, $resourceClass);
     }
 
@@ -52,10 +51,9 @@ class CurrentUserExtension implements QueryCollectionExtensionInterface, QueryIt
 
         $rootAlias = $queryBuilder->getRootAliases()[0];
 
-        if($resourceClass === Order::class){
+        if (Order::class === $resourceClass) {
             $queryBuilder->andWhere("$rootAlias.customer = :currentUser");
             $queryBuilder->setParameter('currentUser', $user);
         }
-
     }
 }

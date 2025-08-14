@@ -13,7 +13,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-
 #[AsCommand(
     name: 'app:create-admin-account',
     description: 'Create new admin account',
@@ -21,15 +20,13 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 class CreateAdminAccountCommand extends Command
 {
     private const SUCCESS_CREATE_ACCOUNT_MESSAGE = 'Admin account successfully created!';
-    private const COMMAND_DESCRIPTION = 'Creates a new admin account';
-
+    private const COMMAND_DESCRIPTION = 'Create a new admin account';
 
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
-        private readonly EntityManagerInterface      $entityManager,
-        private readonly ValidatorInterface          $validator
-    )
-    {
+        private readonly EntityManagerInterface $entityManager,
+        private readonly ValidatorInterface $validator,
+    ) {
         parent::__construct();
     }
 
@@ -58,7 +55,7 @@ class CreateAdminAccountCommand extends Command
         $userErrors = $this->validator->validate($user);
 
         if (count($userErrors) > 0) {
-            $io->error("Validation errors:");
+            $io->error('Validation errors:');
 
             foreach ($userErrors as $error) {
                 $io->writeln("User: {$error->getPropertyPath()} - {$error->getMessage()}");
@@ -81,9 +78,8 @@ class CreateAdminAccountCommand extends Command
         OutputInterface $output,
         SymfonyStyle $io,
         string $questionText,
-        string $property
-    ): string
-    {
+        string $property,
+    ): string {
         $entityClass = User::class;
 
         do {
@@ -91,7 +87,7 @@ class CreateAdminAccountCommand extends Command
             $answer = $helper->ask($input, $output, $question);
 
             $tempEntity = new $entityClass();
-            $setter = 'set' . ucfirst($property);
+            $setter = 'set'.ucfirst($property);
             $tempEntity->$setter($answer);
 
             $violations = $this->validator->validateProperty($tempEntity, $property);

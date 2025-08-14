@@ -6,7 +6,6 @@ use App\Entity\Product;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 
-
 class ProductPriceNormalizer implements NormalizerInterface
 {
     public function __construct(private readonly ObjectNormalizer $normalizer)

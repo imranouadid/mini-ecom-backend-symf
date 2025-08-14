@@ -13,7 +13,8 @@ class UserRegistrationController
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly EntityManagerInterface $entityManager,
-    ){}
+    ) {
+    }
 
     public function __invoke(User $data): User
     {
