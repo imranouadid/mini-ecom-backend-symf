@@ -52,25 +52,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['user:read', 'order:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotNull]
     #[Assert\NotBlank]
-    #[Groups(['user:read', 'user:write'])]
+    #[Groups(['user:read', 'order:read', 'user:write'])]
     private ?string $firstName = null;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotNull]
     #[Assert\NotBlank]
-    #[Groups(['user:read', 'user:write'])]
+    #[Groups(['user:read', 'order:read', 'user:write'])]
     private ?string $lastName = null;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotNull]
-    #[Assert\Email]
     #[Assert\NotBlank]
-    #[Groups(['user:read', 'user:write'])]
+    #[Assert\Email]
+    #[Groups(['user:read', 'order:read', 'user:write'])]
     private ?string $email = null;
 
     #[ORM\Column(length: 255)]

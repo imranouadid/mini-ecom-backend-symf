@@ -2,14 +2,14 @@
 
 namespace App\Doctrine;
 
-use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
-use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
-use ApiPlatform\Metadata\Operation;
-use App\Entity\Order;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use ApiPlatform\Doctrine\Orm\Extension\QueryCollectionExtensionInterface;
+use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
+use ApiPlatform\Metadata\Operation;
 use Doctrine\ORM\QueryBuilder;
+use App\Entity\Order;
 use App\Entity\User;
 
 class CurrentUserExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface {
@@ -44,8 +44,7 @@ class CurrentUserExtension implements QueryCollectionExtensionInterface, QueryIt
 
     public function addWhereCurrentUser(QueryBuilder $queryBuilder, string $resourceClass): void
     {
-
-        $user = $this->tokenStorage->getToken()->getUser();
+        $user = $this->tokenStorage->getToken()?->getUser();
 
         if (!$user instanceof User || $this->authorizationChecker->isGranted(User::ROLE_ADMIN)) {
             return;

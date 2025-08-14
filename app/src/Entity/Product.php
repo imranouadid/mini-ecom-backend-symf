@@ -35,7 +35,6 @@ use Symfony\Component\Validator\Constraints as Assert;
     denormalizationContext: [
         'groups' => ['product:write']
     ],
-//    security: "is_granted('ROLE_USER')"
 )]
 class Product
 {

@@ -17,6 +17,9 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
+use App\Validator\Constraints as AppAssert;
+
+
 
 
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
@@ -25,10 +28,15 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiResource(
     operations: [
         new Post(),
-        new Patch(security: "is_granted('ROLE_ADMIN')"),
+        new Patch(
+            inputFormats: ['json' => ['application/json']],
+            denormalizationContext: [
+                'groups' => ['order:patch']
+            ],
+            security: "is_granted('ROLE_ADMIN')",
+        ),
         new Delete(security: "is_granted('ROLE_ADMIN')"),
         new Get(),
-        new Patch(inputFormats: ['json' => ['application/json']], security: "is_granted('ROLE_ADMIN')"),
         new GetCollection(),
     ],
     normalizationContext: [
@@ -47,6 +55,14 @@ class Order
     const PROCESSED_STATUS = 'processed';
     const DELIVERED_STATUS = 'delivered';
 
+    // Allowed transitions: pending → processed → delivered
+    const ALLOWED_TRANSITIONS = [
+        self::PENDING_STATUS => [self::PROCESSED_STATUS],
+        self::PROCESSED_STATUS => [self::DELIVERED_STATUS],
+        self::DELIVERED_STATUS => []
+    ];
+
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups(['order:read'])]
@@ -54,6 +70,7 @@ class Order
 
     #[ORM\ManyToOne(inversedBy: 'orders')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['order:read', 'order:write'])]
     private ?User $customer = null;
 
     #[ORM\Column(type: Types::DECIMAL, precision: 13, scale: 2)]
@@ -64,7 +81,7 @@ class Order
     #[Assert\NotNull]
     #[Assert\NotBlank]
     #[Assert\Choice(choices: [self::PENDING_STATUS, self::PROCESSED_STATUS, self::DELIVERED_STATUS])]
-    #[Groups(['order:read'])]
+    #[Groups(['order:read', 'order:patch'])]
     private ?string $status = null;
 
     /**

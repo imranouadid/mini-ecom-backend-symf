@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\OrderDetailRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: OrderDetailRepository::class)]
 class OrderDetail
@@ -26,6 +27,8 @@ class OrderDetail
 
     #[ORM\Column]
     #[Groups(['order:read', 'order:write'])]
+    #[Assert\NotNull]
+    #[Assert\Positive]
     private ?int $quantity = null;
 
     public function getId(): ?int
