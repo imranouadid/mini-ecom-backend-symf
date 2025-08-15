@@ -26,9 +26,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiResource(
     operations: [
         new Post(
-            uriTemplate: '/users/register',
+            uriTemplate: '/users',
             controller: UserRegistrationController::class,
-            denormalizationContext: ['groups' => ['user:write']],
+            security: "is_granted('PUBLIC_ACCESS')",
             validate: true,
             name: 'user_register'
         ),
@@ -55,9 +55,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['user:read', 'order:read', 'user:write'])]
     #[Assert\NotNull]
     #[Assert\NotBlank]
-    #[Groups(['user:read', 'order:read', 'user:write'])]
     private ?string $firstName = null;
 
     #[ORM\Column(length: 255)]
@@ -70,7 +70,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Assert\NotNull]
     #[Assert\NotBlank]
     #[Assert\Email]
-    #[Groups(['user:read', 'order:read', 'user:write'])]
+    #[Groups(['user:read', 'user:write'])]
     private ?string $email = null;
 
     #[ORM\Column(length: 255)]

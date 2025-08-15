@@ -2,10 +2,12 @@
 
 namespace App\Controller;
 
+use ApiPlatform\Validator\Exception\ValidationException;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[AsController]
 class UserRegistrationController
@@ -16,14 +18,18 @@ class UserRegistrationController
     ) {
     }
 
-    public function __invoke(User $data): User
+    public function __invoke(User $data, ValidatorInterface $validator): User
     {
+        $errors = $validator->validate($data);
+
+        if (count($errors) > 0) {
+            throw new ValidationException($errors);
+        }
+
         $hashedPassword = $this->passwordHasher->hashPassword($data, $data->getPassword());
         $data->setPassword($hashedPassword);
 
-        if (empty($data->getRoles())) {
-            $data->setRoles([User::ROLE_USER, User::ROLE_CUSTOMER]);
-        }
+        $data->setRoles([User::ROLE_USER, User::ROLE_CUSTOMER]);
 
         $this->entityManager->persist($data);
         $this->entityManager->flush();
