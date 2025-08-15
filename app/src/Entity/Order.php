@@ -23,7 +23,15 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\HasLifecycleCallbacks]
 #[ApiResource(
     operations: [
-        new Post(),
+        new Get(
+            security: "is_granted('ROLE_USER')",
+        ),
+        new GetCollection(
+            security: "is_granted('ROLE_USER')",
+        ),
+        new Post(
+            security: "is_granted('ROLE_USER')",
+        ),
         new Patch(
             inputFormats: ['json' => ['application/json']],
             denormalizationContext: [
@@ -32,16 +40,13 @@ use Symfony\Component\Validator\Constraints as Assert;
             security: "is_granted('ROLE_ADMIN')",
         ),
         new Delete(security: "is_granted('ROLE_ADMIN')"),
-        new Get(),
-        new GetCollection(),
     ],
     normalizationContext: [
         'groups' => ['order:read'],
     ],
     denormalizationContext: [
         'groups' => ['order:write'],
-    ],
-    security: "is_granted('ROLE_USER')"
+    ]
 )]
 class Order
 {
@@ -88,6 +93,11 @@ class Order
         cascade: ['persist'],
         orphanRemoval: true,
     )]
+    #[Assert\Count(
+        min: 1,
+        minMessage: 'You must have at least one order detail.'
+    )]
+    #[Assert\Valid]
     #[Groups(['order:read', 'order:write'])]
     private Collection $orderDetails;
 

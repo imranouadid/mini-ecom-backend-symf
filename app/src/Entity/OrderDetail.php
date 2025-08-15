@@ -23,6 +23,7 @@ class OrderDetail
     #[ORM\ManyToOne(inversedBy: 'orderDetails')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['order:read', 'order:write'])]
+    #[Assert\NotNull]
     private ?Product $product = null;
 
     #[ORM\Column]
