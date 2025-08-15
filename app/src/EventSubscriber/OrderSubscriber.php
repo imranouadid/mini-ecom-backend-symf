@@ -38,12 +38,12 @@ final class OrderSubscriber implements EventSubscriberInterface
     {
         $result = $event->getControllerResult();
         $method = $event->getRequest()->getMethod();
-        $user = $this->tokenStorage->getToken()->getUser();
 
         if (!$result instanceof Order || Request::METHOD_POST !== $method) {
             return;
         }
 
+        $user = $this->tokenStorage->getToken()->getUser();
         $constraint = new StockAvailable();
         $violations = $this->validator->validate($result, $constraint);
 
