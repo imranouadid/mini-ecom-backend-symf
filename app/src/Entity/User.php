@@ -4,7 +4,6 @@ namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Post;
-use App\Controller\UserRegistrationController;
 use App\Repository\UserRepository;
 use App\Trait\DateTimeTrait;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -26,11 +25,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiResource(
     operations: [
         new Post(
-            uriTemplate: '/users',
-            controller: UserRegistrationController::class,
             security: "is_granted('PUBLIC_ACCESS')",
-            validate: true,
-            name: 'user_register'
         ),
     ],
     normalizationContext: [
