@@ -1,86 +1,106 @@
 <?php
 
-// src/Serializer/PlainIdentifierDenormalizer.php
-
 namespace App\Serializer;
 
 use ApiPlatform\Metadata\IriConverterInterface;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Serializer\Normalizer\ContextAwareDenormalizerInterface;
+use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
+use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use Symfony\Component\PropertyInfo\Type;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
+use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 
-class PlainIdentifierDenormalizer implements ContextAwareDenormalizerInterface, DenormalizerAwareInterface
+class GlobalPlainIdentifierDenormalizer implements DenormalizerInterface, DenormalizerAwareInterface
 {
     use DenormalizerAwareTrait;
 
+    private const ALREADY_CALLED = 'GLOBAL_PLAIN_IDENTIFIER_DENORMALIZER_ALREADY_CALLED';
+
     public function __construct(
         private readonly IriConverterInterface $iriConverter,
-        private readonly EntityManagerInterface $em,
+        private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory,
+        private readonly ResourceClassResolverInterface $resourceClassResolver,
     ) {
     }
 
-    public function supportsDenormalization($data, $type, $format = null, array $context = []): bool
+    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
-        return is_array($data)
-            && class_exists($type)
-            && \in_array($format, ['json', 'jsonld'], true)
-            && !isset($context[__CLASS__]);
+        $context[self::ALREADY_CALLED] = true;
+
+        $data = $this->processData($data, $type);
+
+        return $this->denormalizer->denormalize($data, $type, $format, $context);
     }
 
-    public function denormalize($data, $class, $format = null, array $context = [])
+    private function processData(array $data, string $type): array
     {
-        $metadata = $this->em->getClassMetadata($class);
-
-        foreach ($metadata->getAssociationMappings() as $field => $mapping) {
-            if (!isset($data[$field])) {
+        foreach ($data as $property => &$value) {
+            if (null === $value || is_object($value)) {
                 continue;
             }
 
-            $value = $data[$field];
+            try {
+                $propertyMetadata = $this->propertyMetadataFactory->create($type, $property);
+                $builtinTypes = $propertyMetadata->getBuiltinTypes() ?? [];
 
-            // 1️⃣ Single ID -> IRI
-            if (is_int($value) || is_string($value)) {
-                $data[$field] = $this->iriConverter->getIriFromResource(
-                    resource: $mapping['targetEntity'],
-                    context: ['uri_variables' => ['id' => $value]]
-                );
-            }
-
-            // 2️⃣ Nested object or collection
-            if (is_array($value)) {
-                if ($mapping['type'] & \Doctrine\ORM\Mapping\ClassMetadata::TO_MANY) {
-                    // Collection of nested objects
-                    foreach ($value as $k => $item) {
-                        if (is_array($item)) {
-                            $value[$k] = $this->denormalizer->denormalize(
-                                $item,
-                                $mapping['targetEntity'],
-                                $format,
-                                $context + [__CLASS__ => true]
+                foreach ($builtinTypes as $builtinType) {
+                    if ($builtinType->isCollection()) {
+                        // Handle array of relations (ToMany)
+                        if (is_array($value)) {
+                            $value = $this->processCollection($value, $builtinType->getCollectionValueTypes()[0] ?? null);
+                        }
+                    } elseif ($targetClass = $builtinType->getClassName()) {
+                        // Handle single relation (ToOne)
+                        if (is_scalar($value) && $this->resourceClassResolver->isResourceClass($targetClass)) {
+                            $value = $this->iriConverter->getIriFromResource(
+                                resource: $targetClass,
+                                context: ['uri_variables' => ['id' => $value]]
                             );
                         }
                     }
-                } else {
-                    // Single nested object
-                    $value = $this->denormalizer->denormalize(
-                        $value,
-                        $mapping['targetEntity'],
-                        $format,
-                        $context + [__CLASS__ => true]
-                    );
                 }
-                $data[$field] = $value;
+            } catch (\InvalidArgumentException) {
+                continue;
             }
         }
 
-        $context[__CLASS__] = true;
+        return $data;
+    }
 
-        return $this->denormalizer->denormalize($data, $class, $format, $context);
+    private function processCollection(array $collection, ?Type $type): array
+    {
+        if (!$type || !$targetClass = $type->getClassName()) {
+            return $collection;
+        }
+
+        return array_map(function ($item) use ($targetClass) {
+            if (is_array($item)) {
+                return $this->processData($item, $targetClass);
+            }
+
+            if (is_scalar($item) && $this->resourceClassResolver->isResourceClass($targetClass)) {
+                return $this->iriConverter->getIriFromResource(
+                    resource: $targetClass,
+                    context: ['uri_variables' => ['id' => $item]]
+                );
+            }
+
+            return $item;
+        }, $collection);
+    }
+
+    public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
+    {
+        return !isset($context[self::ALREADY_CALLED])
+            && in_array($format, ['json', 'jsonld'], true)
+            && is_array($data);
     }
 
     public function getSupportedTypes(?string $format): array
     {
-        return ['*' => true];
+        return [
+            'object' => true,
+            '*' => false,
+        ];
     }
 }
