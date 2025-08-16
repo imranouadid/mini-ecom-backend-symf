@@ -65,7 +65,7 @@ class PromotionCode
     #[ORM\Column(length: 80)]
     #[Assert\NotNull]
     #[Assert\NotBlank]
-    #[Groups(['promo:read', 'promo:write'])]
+    #[Groups(['promo:read', 'promo:write', 'order:read'])]
     private ?string $code = null;
 
     #[ORM\Column(length: 10)]
@@ -75,7 +75,7 @@ class PromotionCode
         choices: [self::PERCENT_PROMOTION_CODE_TYPE, self::FIXED_PROMOTION_CODE_TYPE],
         message: 'The promotion code type must be either "percent" or "fixed".'
     )]
-    #[Groups(['promo:read', 'promo:write', 'promo:patch'])]
+    #[Groups(['promo:read', 'promo:write', 'promo:patch', 'order:read'])]
     private ?string $type = null;
 
     #[ORM\Column]
@@ -92,7 +92,7 @@ class PromotionCode
     #[Assert\NotNull]
     #[Assert\NotBlank]
     #[Assert\Positive]
-    #[Groups(['promo:read', 'promo:write', 'promo:patch'])]
+    #[Groups(['promo:read', 'promo:write', 'promo:patch', 'order:read'])]
     private ?float $value = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]

@@ -104,6 +104,7 @@ class Order
     private Collection $orderDetails;
 
     #[ORM\ManyToOne(inversedBy: 'orders')]
+    #[Groups(['order:read'])]
     private ?PromotionCode $promotionCode = null;
 
     #[Groups(['order:write'])]

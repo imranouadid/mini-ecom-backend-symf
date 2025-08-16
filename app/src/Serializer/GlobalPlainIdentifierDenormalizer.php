@@ -5,6 +5,8 @@ namespace App\Serializer;
 use ApiPlatform\Metadata\IriConverterInterface;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\PropertyInfo\Type;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareTrait;
@@ -20,6 +22,7 @@ class GlobalPlainIdentifierDenormalizer implements DenormalizerInterface, Denorm
         private readonly IriConverterInterface $iriConverter,
         private readonly PropertyMetadataFactoryInterface $propertyMetadataFactory,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
+        private readonly EntityManagerInterface $em,
     ) {
     }
 
@@ -45,17 +48,14 @@ class GlobalPlainIdentifierDenormalizer implements DenormalizerInterface, Denorm
 
                 foreach ($builtinTypes as $builtinType) {
                     if ($builtinType->isCollection()) {
-                        // Handle array of relations (ToMany)
                         if (is_array($value)) {
                             $value = $this->processCollection($value, $builtinType->getCollectionValueTypes()[0] ?? null);
                         }
                     } elseif ($targetClass = $builtinType->getClassName()) {
-                        // Handle single relation (ToOne)
                         if (is_scalar($value) && $this->resourceClassResolver->isResourceClass($targetClass)) {
-                            $value = $this->iriConverter->getIriFromResource(
-                                resource: $targetClass,
-                                context: ['uri_variables' => ['id' => $value]]
-                            );
+                            // Load entity from DB
+                            $entity = $this->resolveEntity($targetClass, $value);
+                            $value = $this->iriConverter->getIriFromResource($entity);
                         }
                     }
                 }
@@ -79,14 +79,28 @@ class GlobalPlainIdentifierDenormalizer implements DenormalizerInterface, Denorm
             }
 
             if (is_scalar($item) && $this->resourceClassResolver->isResourceClass($targetClass)) {
-                return $this->iriConverter->getIriFromResource(
-                    resource: $targetClass,
-                    context: ['uri_variables' => ['id' => $item]]
-                );
+                $entity = $this->resolveEntity($targetClass, $item);
+
+                return $this->iriConverter->getIriFromResource($entity);
             }
 
             return $item;
         }, $collection);
+    }
+
+    /**
+     * @throws \ReflectionException
+     */
+    private function resolveEntity(string $class, mixed $id): object
+    {
+        $entity = $this->em->getRepository($class)->find($id);
+
+        if (!$entity) {
+            $shortName = (new \ReflectionClass($class))->getShortName();
+            throw new NotFoundHttpException(sprintf('%s with id %s does not exist.', $shortName, $id));
+        }
+
+        return $entity;
     }
 
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool

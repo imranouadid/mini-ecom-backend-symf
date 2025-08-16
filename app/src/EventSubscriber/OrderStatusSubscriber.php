@@ -15,6 +15,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class OrderStatusSubscriber implements EventSubscriberInterface
 {
+    private const INVALID_CHANGED_ORDER_STATUS_ERROR_MESSAGE = "Invalid status change from '%s' to '%s'.";
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly ValidatorInterface $validator,
@@ -45,7 +47,7 @@ class OrderStatusSubscriber implements EventSubscriberInterface
 
         if ($oldStatus !== $newStatus) {
             if (!in_array($newStatus, Order::ALLOWED_TRANSITIONS[$oldStatus] ?? [], true)) {
-                throw new BadRequestHttpException(sprintf("Invalid status change from '%s' to '%s'.", $oldStatus, $newStatus));
+                throw new BadRequestHttpException(sprintf(self::INVALID_CHANGED_ORDER_STATUS_ERROR_MESSAGE, $oldStatus, $newStatus));
             }
 
             if (Order::PENDING_STATUS === $oldStatus && Order::PROCESSED_STATUS === $newStatus) {
@@ -59,8 +61,7 @@ class OrderStatusSubscriber implements EventSubscriberInterface
                 foreach ($order->getOrderDetails() as $item) {
                     $product = $item->getProduct();
                     $orderedQuantity = $item->getQuantity();
-
-                    $product->setStock($product->getStock() - $orderedQuantity);
+                    $product->reduceStock($orderedQuantity);
                 }
             }
         }

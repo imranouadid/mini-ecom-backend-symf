@@ -19,6 +19,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 final class OrderSubscriber implements EventSubscriberInterface
 {
     private const REQUIRED_CUSTOMER_FIELD_ERROR_MESSAGE = "'customer' field is required.";
+    private const NOT_FOUND_CUSTOMER_ROLE_ERROR_MESSAGE = 'The assigned user must have a customer role';
+    private const PROMOTION_CODE_INVALID_ERROR_MESSAGE = 'Promotion code invalid.';
 
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
@@ -53,33 +55,41 @@ final class OrderSubscriber implements EventSubscriberInterface
 
         $this->assignCustomer($result, $user);
         $result->setTotalPrice(Order::calculateTotalPrice($result));
-
-        if (null !== $event->getControllerResult()->getPromoCode()) {
-            $promoCodeObject = $this->entityManager->getRepository(PromotionCode::class)
-                ->findOneBy(['code' => $result->getPromoCode()]);
-
-            if (!$promoCodeObject) {
-                throw new BadRequestHttpException('Promo code invalid');
-            }
-
-            $totalPrice = $result->getTotalPrice();
-            $result->setPromotionCode($promoCodeObject);
-            $result->setTotalPrice(
-                $promoCodeObject->applyDiscount($totalPrice)
-            );
-        }
+        $this->checkPromotionCode($result);
     }
 
     private function assignCustomer(Order $order, User $user): void
     {
         $isAdmin = in_array(User::ROLE_ADMIN, $user->getRoles());
 
-        if ($isAdmin && null === $order->getCustomer()) {
-            throw new BadRequestHttpException(self::REQUIRED_CUSTOMER_FIELD_ERROR_MESSAGE);
+        if ($isAdmin) {
+            if (!$order->getCustomer()) {
+                throw new BadRequestHttpException(self::REQUIRED_CUSTOMER_FIELD_ERROR_MESSAGE);
+            } elseif (!in_array(User::ROLE_CUSTOMER, $order->getCustomer()->getRoles())) {
+                throw new BadRequestHttpException(self::NOT_FOUND_CUSTOMER_ROLE_ERROR_MESSAGE);
+            }
         }
 
         if (!$isAdmin) {
             $order->setCustomer($user);
+        }
+    }
+
+    private function checkPromotionCode(Order $order): void
+    {
+        if (null !== $order->getPromoCode()) {
+            $promoCodeObject = $this->entityManager->getRepository(PromotionCode::class)
+                ->findOneBy(['code' => $order->getPromoCode()]);
+
+            if (!$promoCodeObject || !$promoCodeObject->isActive()) {
+                throw new BadRequestHttpException(self::PROMOTION_CODE_INVALID_ERROR_MESSAGE);
+            }
+
+            $order->setPromotionCode($promoCodeObject);
+            $totalPrice = $order->getTotalPrice();
+            $order->setTotalPrice(
+                $promoCodeObject->applyDiscount($totalPrice)
+            );
         }
     }
 }
