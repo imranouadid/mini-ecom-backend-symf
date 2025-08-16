@@ -4,8 +4,10 @@ namespace App\EventSubscriber;
 
 use ApiPlatform\Symfony\EventListener\EventPriorities;
 use App\Entity\Order;
+use App\Entity\PromotionCode;
 use App\Entity\User;
 use App\Validator\Constraints\StockAvailable;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
@@ -21,16 +23,14 @@ final class OrderSubscriber implements EventSubscriberInterface
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ValidatorInterface $validator,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::VIEW => [
-                'initOrder',
-                EventPriorities::PRE_WRITE,
-            ],
+            KernelEvents::VIEW => ['initOrder', EventPriorities::PRE_WRITE],
         ];
     }
 
@@ -52,17 +52,22 @@ final class OrderSubscriber implements EventSubscriberInterface
         }
 
         $this->assignCustomer($result, $user);
-        $this->calculateTotalPrice($result);
-    }
+        $result->setTotalPrice(Order::calculateTotalPrice($result));
 
-    private function calculateTotalPrice(Order $order): void
-    {
-        $total = 0;
-        foreach ($order->getOrderDetails() as $detail) {
-            $product = $detail->getProduct();
-            $total += $product->getPrice() * $detail->getQuantity();
+        if (null !== $event->getControllerResult()->getPromoCode()) {
+            $promoCodeObject = $this->entityManager->getRepository(PromotionCode::class)
+                ->findOneBy(['code' => $result->getPromoCode()]);
+
+            if (!$promoCodeObject) {
+                throw new BadRequestHttpException('Promo code invalid');
+            }
+
+            $totalPrice = $result->getTotalPrice();
+            $result->setPromotionCode($promoCodeObject);
+            $result->setTotalPrice(
+                $promoCodeObject->applyDiscount($totalPrice)
+            );
         }
-        $order->setTotalPrice($total);
     }
 
     private function assignCustomer(Order $order, User $user): void

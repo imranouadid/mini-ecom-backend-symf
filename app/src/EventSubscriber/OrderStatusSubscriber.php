@@ -24,20 +24,22 @@ class OrderStatusSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::VIEW => ['updateOrderStatus', EventPriorities::PRE_WRITE],
+            KernelEvents::VIEW => [
+                'updateOrderStatus', EventPriorities::PRE_WRITE,
+            ],
         ];
     }
 
     public function updateOrderStatus(ViewEvent $event): void
     {
         $order = $event->getControllerResult();
-        $oldOrder = $this->entityManager->getUnitOfWork()->getOriginalEntityData($order);
         $method = $event->getRequest()->getMethod();
 
         if (!$order instanceof Order || Request::METHOD_PATCH !== $method) {
             return;
         }
 
+        $oldOrder = $this->entityManager->getUnitOfWork()->getOriginalEntityData($order);
         $oldStatus = $oldOrder['status'];
         $newStatus = $order->getStatus();
 

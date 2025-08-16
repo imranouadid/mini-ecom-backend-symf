@@ -3,65 +3,39 @@
 namespace App\EventSubscriber;
 
 use ApiPlatform\Symfony\EventListener\EventPriorities;
-use App\Entity\Order;
 use App\Entity\User;
-use App\Validator\Constraints\StockAvailable;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-final class OrderSubscriber implements EventSubscriberInterface
+final class UserSubscriber implements EventSubscriberInterface
 {
-    private const REQUIRED_CUSTOMER_FIELD_ERROR_MESSAGE = "'customer' field is required.";
-
     public function __construct(
-        private readonly TokenStorageInterface $tokenStorage,
-        private readonly ValidatorInterface $validator,
+        private readonly UserPasswordHasherInterface $passwordHasher,
     ) {
     }
 
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::VIEW => ['initOrder', EventPriorities::PRE_WRITE],
+            KernelEvents::VIEW => ['initUser', EventPriorities::PRE_WRITE],
         ];
     }
 
-    public function initOrder(ViewEvent $event): void
+    public function initUser(ViewEvent $event): void
     {
         $result = $event->getControllerResult();
         $method = $event->getRequest()->getMethod();
 
-        if (!$result instanceof Order || Request::METHOD_POST !== $method) {
+        if (!$result instanceof User || Request::METHOD_POST !== $method) {
             return;
         }
 
-        $user = $this->tokenStorage->getToken()->getUser();
-        $constraint = new StockAvailable();
-        $violations = $this->validator->validate($result, $constraint);
+        $hashedPassword = $this->passwordHasher->hashPassword($result, $result->getPassword());
+        $result->setPassword($hashedPassword);
 
-        foreach ($violations as $violation) {
-            throw new BadRequestHttpException($violation->getMessage());
-        }
-
-        $this->assignCustomer($result, $user);
-        $result->setTotalPrice(Order::calculateTotalPrice($result));
-    }
-
-    private function assignCustomer(Order $order, User $user): void
-    {
-        $isAdmin = in_array(User::ROLE_ADMIN, $user->getRoles());
-
-        if ($isAdmin && null === $order->getCustomer()) {
-            throw new BadRequestHttpException(self::REQUIRED_CUSTOMER_FIELD_ERROR_MESSAGE);
-        }
-
-        if (!$isAdmin) {
-            $order->setCustomer($user);
-        }
+        $result->setRoles([User::ROLE_USER, User::ROLE_CUSTOMER]);
     }
 }
