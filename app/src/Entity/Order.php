@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -65,6 +66,7 @@ class Order
 
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[ApiProperty(identifier: true)]
     #[Groups(['order:read'])]
     private ?Uuid $id = null;
 
@@ -100,6 +102,12 @@ class Order
     #[Assert\Valid]
     #[Groups(['order:read', 'order:write'])]
     private Collection $orderDetails;
+
+    #[ORM\ManyToOne(inversedBy: 'orders')]
+    private ?PromotionCode $promotionCode = null;
+
+    #[Groups(['order:write'])]
+    private ?string $promoCode = null;
 
     public function __construct()
     {
@@ -174,6 +182,41 @@ class Order
                 $orderDetail->setCustomerOrder(null);
             }
         }
+
+        return $this;
+    }
+
+    public function getPromotionCode(): ?PromotionCode
+    {
+        return $this->promotionCode;
+    }
+
+    public function setPromotionCode(?PromotionCode $promotionCode): static
+    {
+        $this->promotionCode = $promotionCode;
+
+        return $this;
+    }
+
+    public static function calculateTotalPrice(Order $order): float
+    {
+        $total = 0;
+        foreach ($order->getOrderDetails() as $detail) {
+            $product = $detail->getProduct();
+            $total += $product->getPrice() * $detail->getQuantity();
+        }
+
+        return $total;
+    }
+
+    public function getPromoCode(): ?string
+    {
+        return $this->promoCode;
+    }
+
+    public function setPromoCode(?string $promoCode): self
+    {
+        $this->promoCode = $promoCode;
 
         return $this;
     }
