@@ -29,6 +29,14 @@ up: ## Start stack
 down: ## Drop the containers stack
 	@$(COMPOSE) down --remove-orphans
 
+setup: ## Setup the stack
+	@$(COMPOSE) build
+	@make up
+	@make install
+	@make db-create
+	@make db-migrate
+	@make cache-clear
+
 stop: ## Stop stack
 	@$(COMPOSE) stop
 
@@ -70,7 +78,7 @@ db-migrate:  ## Run migrations
 	@make app-exec-cmd OPT="php bin/console doctrine:migrations:migrate --no-interaction"
 
 db-create:  ## Create database
-	@make app-exec-cmd OPT="php bin/console doctrine:database:create"
+	@make app-exec-cmd OPT="php bin/console doctrine:database:create --if-not-exists"
 
 db-remove: ## Remove database
 	@if [ "$(APP_ENV)" = "prod" ]; then \

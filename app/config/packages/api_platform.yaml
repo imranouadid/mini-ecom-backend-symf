@@ -12,3 +12,5 @@ api_platform:
     error_formats:
         json: [ 'application/json' ]
     use_symfony_listeners: true
+    enable_docs: true
+    enable_swagger: true
